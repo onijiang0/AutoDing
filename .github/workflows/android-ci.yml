@@ -37,23 +37,43 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
 
       - name: 准备 Xposed 编译桩
-        # 该 jar 只用于编译期符号（compileOnly），不入库。
-        # 从官方 maven 仓库取 api-82，内容与本地编译桩一致；失败即中止，
-        # 不允许用空实现让编译"看起来通过"。
+        # 该 jar 只用于编译期符号（compileOnly）。仓库里没有时从官方 maven 取 api-82；
+        # 取不到就失败，不允许用空实现让编译"看起来通过"。
         run: |
           set -euo pipefail
           mkdir -p app/compileOnlyLibs
-          if [ -f app/compileOnlyLibs/xposed-api-82-stub.jar ]; then
+          if [ -s app/compileOnlyLibs/xposed-api-82-stub.jar ]; then
             echo "使用仓库内已有的编译桩"
-            exit 0
+          else
+            curl -sSfL -o app/compileOnlyLibs/xposed-api-82-stub.jar \
+              https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
+            echo "已从官方 maven 获取编译桩"
           fi
-          curl -sSfL -o app/compileOnlyLibs/xposed-api-82-stub.jar \
-            https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
-          unzip -l app/compileOnlyLibs/xposed-api-82-stub.jar | grep -q 'de/robv/android/xposed/XposedBridge.class'
-          echo "已准备编译桩"
+          unzip -l app/compileOnlyLibs/xposed-api-82-stub.jar \
+            | grep -q 'de/robv/android/xposed/XposedBridge.class'
+
+      - name: 安装 Android SDK 组件
+        # ubuntu-latest 预装的 SDK 未必带 platform 33 / build-tools 33.0.2，
+        # 缺了会在 processDebugResources 阶段才报错，提前装好更省时间。
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "sdk.dir=$SDK" > local.properties
+          test -d "$SDK" || { echo "找不到 Android SDK: $SDK"; exit 1; }
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-33" "build-tools;33.0.2" "platform-tools" >/dev/null
+          echo "SDK 组件就绪"
+
+      - name: 校验 Gradle 配置可解析
+        run: ./gradlew --no-daemon help --stacktrace
 
       - name: 单元测试（纯逻辑回归）
         run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+
+      - name: 汇总测试结果
+        if: always()
+        run: python3 .github/scripts/summarize-tests.py
 
       - name: 构建 Debug APK
         run: ./gradlew --no-daemon assembleDebug --stacktrace
@@ -63,7 +83,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: app/build/reports/tests/
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
           if-no-files-found: ignore
 
       - name: 归档 APK

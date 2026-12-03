@@ -70,6 +70,13 @@ android {
             crunchPngs false
         }
     }
+    testOptions {
+        unitTests {
+            // 回归用例只跑纯逻辑，不触碰 Android 运行时；打开默认值可避免
+            // 误调用 framework 方法时抛 "not mocked" 而掩盖真实断言。
+            returnDefaultValues = true
+        }
+    }
     sourceSets {
         // 现有回归脚本放在 src/test/kotlin，显式声明以免只被当成资源目录
         test.java.srcDirs += 'src/test/kotlin'

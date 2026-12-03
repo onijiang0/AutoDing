@@ -86,3 +86,7 @@ lint/tmp/
 
 # 本地纯逻辑回归与类型检查产物
 .check213/
+
+# Python 缓存
+__pycache__/
+*.pyc
