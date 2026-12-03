@@ -1,0 +1,74 @@
+name: Android CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 缓存 Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: 准备 Xposed 编译桩
+        # 该 jar 只用于编译期符号（compileOnly），不入库。
+        # 从官方 maven 仓库取 api-82，内容与本地编译桩一致；失败即中止，
+        # 不允许用空实现让编译"看起来通过"。
+        run: |
+          set -euo pipefail
+          mkdir -p app/compileOnlyLibs
+          if [ -f app/compileOnlyLibs/xposed-api-82-stub.jar ]; then
+            echo "使用仓库内已有的编译桩"
+            exit 0
+          fi
+          curl -sSfL -o app/compileOnlyLibs/xposed-api-82-stub.jar \
+            https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar
+          unzip -l app/compileOnlyLibs/xposed-api-82-stub.jar | grep -q 'de/robv/android/xposed/XposedBridge.class'
+          echo "已准备编译桩"
+
+      - name: 单元测试（纯逻辑回归）
+        run: ./gradlew --no-daemon testDebugUnitTest --stacktrace
+
+      - name: 构建 Debug APK
+        run: ./gradlew --no-daemon assembleDebug --stacktrace
+
+      - name: 归档测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
+
+      - name: 归档 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

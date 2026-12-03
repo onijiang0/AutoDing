@@ -15,4 +15,5 @@
     <color name="orange">#ffa500</color>
     <color name="cyan">#00ffff</color>
     <color name="weChatGreen">#32cd32</color>
+    <color name="scheduleBackground">#F4F6F8</color>
 </resources>

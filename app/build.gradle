@@ -8,11 +8,11 @@ plugins {
 android {
     compileSdk 33
     defaultConfig {
-        applicationId "xcom.warof.chosen"
+        applicationId "com.hello.kitty"
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 18
-        versionName "1.1.8"
+        versionCode 47
+        versionName "2.1.16"
         ndk {
             //选择要添加的对应 cpu 类型的 .so 库。
             abiFilters 'armeabi', 'armeabi-v7a', 'arm64-v8a'
@@ -40,10 +40,15 @@ android {
 
     signingConfigs {
         sign {
-            storeFile file("../sxwdsoft.jks")
-            storePassword "sxwdsoft4989"
-            keyAlias "sxwdsoft"
-            keyPassword "sxwdsoft4989"
+            // 仓库里已带密钥；若在未包含该文件的副本（如 fork / CI 无密钥）中构建，
+            // 回退到 Gradle 默认调试签名，避免构建直接失败。
+            def store = rootProject.file("sxwdsoft.jks")
+            if (store.exists()) {
+                storeFile store
+                storePassword System.getenv("AUTODING_STORE_PASSWORD") ?: "sxwdsoft4989"
+                keyAlias System.getenv("AUTODING_KEY_ALIAS") ?: "sxwdsoft"
+                keyPassword System.getenv("AUTODING_KEY_PASSWORD") ?: "sxwdsoft4989"
+            }
         }
     }
 
@@ -53,17 +58,21 @@ android {
             // 启用资源压缩，需配合 minifyEnabled=true 使用
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.sign
+            if (signingConfigs.sign.storeFile != null) signingConfig signingConfigs.sign
         }
         debug {
             debuggable true
             manifestPlaceholders["DEBUG"] = debuggable
             minifyEnabled false
             shrinkResources false
-            signingConfig signingConfigs.sign
+            if (signingConfigs.sign.storeFile != null) signingConfig signingConfigs.sign
             //禁用PNG压缩。
             crunchPngs false
         }
+    }
+    sourceSets {
+        // 现有回归脚本放在 src/test/kotlin，显式声明以免只被当成资源目录
+        test.java.srcDirs += 'src/test/kotlin'
     }
     packagingOptions {
         resources {
@@ -89,7 +98,7 @@ android {
         dataBinding true
         buildConfig true
     }
-    namespace 'com.pengxh.autodingding'
+    namespace 'com.hello.kitty'
     lint {
         checkReleaseBuilds false
     }
@@ -152,5 +161,9 @@ dependencies {
     implementation 'cn.jiguang.sdk:joperate:2.0.2'
     //无障碍
     implementation 'com.github.Krosxx:Android-Auto-Api:4.1.2'
+    // Xposed / LSPosed API 82 (runtime provided by LSPosed)
+    compileOnly files('compileOnlyLibs/xposed-api-82-stub.jar')
 
+    // 纯逻辑回归（不依赖 Android 运行时），由 CI 的 testDebugUnitTest 执行
+    testImplementation 'junit:junit:4.13.2'
 }

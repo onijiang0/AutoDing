@@ -83,3 +83,6 @@ lint/generated/
 lint/outputs/
 lint/tmp/
 # lint/reports/
+
+# 本地纯逻辑回归与类型检查产物
+.check213/

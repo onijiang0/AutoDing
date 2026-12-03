@@ -3,9 +3,13 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--亮屏和解锁-->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
-    <uses-permission android:name="xcom.warof.chosen.permission.JPUSH_MESSAGE" />
+    <uses-permission android:name="${applicationId}.permission.JPUSH_MESSAGE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -28,6 +32,39 @@
         android:theme="@style/Theme.AppCompat.Light.NoActionBar"
         android:usesCleartextTraffic="true"
         tools:ignore="GoogleAppIndexingWarning">
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="在钉钉主进程观察首页创建并向上班帮手回传请求标识" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="82" />
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@array/xposed_scope" />
+        <receiver
+            android:name=".schedule.AttendanceAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <activity android:name=".ui.ScheduleActivity" android:exported="false" />
+        <activity
+            android:name=".ui.WakeUnlockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:turnScreenOn="true" />
         <activity
             android:name=".ui.WelcomeActivity"
             android:exported="true">
@@ -43,6 +80,9 @@
             android:screenOrientation="unspecified" />
         <activity android:name=".ui.HistoryRecordActivity" />
 
+        <service
+            android:name=".root.AttendanceRunService"
+            android:exported="false" />
         <service
             android:name=".service.NotificationMonitorService"
             android:enabled="true"
@@ -66,7 +106,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="cn.jpush.android.intent.SERVICE_MESSAGE" />
-                <category android:name="xcom.warof.chosen" />
+                <category android:name="${applicationId}" />
             </intent-filter>
         </service>
         <service android:name=".service.BaseAccessibilityService"
@@ -100,5 +140,9 @@
                 <action android:name="android.intent.action.BATTERY_OKAY"/>
             </intent-filter>
         </receiver>
+        <provider
+            android:name=".schedule.PunchTriggerProvider"
+            android:authorities="com.hello.kitty.punch.trigger"
+            android:exported="true" />
     </application>
 </manifest>

@@ -8,7 +8,7 @@ import org.greenrobot.greendao.database.Database;
 import org.greenrobot.greendao.identityscope.IdentityScopeType;
 import org.greenrobot.greendao.internal.DaoConfig;
 
-import com.pengxh.autodingding.bean.HistoryRecordBean;
+import com.hello.kitty.bean.HistoryRecordBean;
 
 import xcom.warof.chosen.greendao.HistoryRecordBeanDao;
 
