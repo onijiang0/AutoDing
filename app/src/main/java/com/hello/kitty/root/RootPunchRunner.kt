@@ -27,6 +27,8 @@ internal object RootPunchRunner {
     private const val HOME_RETRY_INTERVAL_MS = 7_000L
     private const val HOME_MAX_RETRIES = 3
     private const val MAX_SWIPE_UNLOCK = 3
+    /** Bounded so an uncollapsible shade cannot make the unlock loop spin forever. */
+    private const val MAX_COLLAPSE_TRIES = 2
     private const val POST_ENTRY_GRACE_MS = 4_000L
     private const val ENTRY_NO_NAV_FAIL_MS = 20_000L
     private const val PROXIMITY_SENSOR_KEY = "enable_screen_on_proximity_sensor"
@@ -164,37 +166,55 @@ internal object RootPunchRunner {
                     log("wm dismiss-keyguard(${if (dismissed) "已发送" else "失败"})")
                     Thread.sleep(800L)
                     var unlocked = !keyguard.isKeyguardLocked
+                    var lastFocus = ""
                     if (!unlocked) {
-                        val focus = RootShell.currentFocus()
-                        if (focus.contains("ScreenOnProximitySensorGuide")) {
-                            log("检测到防误触遮罩($focus)，改用上滑兜底并再次尝试解锁")
-                        }
+                        // A pulled-down notification shade swallows every upward swipe, so the
+                        // blind three-swipe loop used to fail with the focus still on
+                        // NotificationShade. Collapse the shade first, then swipe.
                         val dm = app.resources.displayMetrics
                         val cx = (dm.widthPixels / 2).coerceAtLeast(100)
                         val startY = (dm.heightPixels * 3 / 4).coerceAtLeast(400)
                         val endY = (dm.heightPixels / 5).coerceAtLeast(100)
-                        var attempts = 0
-                        while (!unlocked && attempts < MAX_SWIPE_UNLOCK) {
-                            attempts++
-                            val swiped = RootShell.swipe(cx, startY, cx, endY, 300)
-                            log("第 $attempts 次上滑解锁(${if (swiped) "已发送" else "失败"})")
+                        var attempt = 0
+                        var collapseTries = 0
+                        while (!unlocked && attempt < MAX_SWIPE_UNLOCK) {
+                            attempt++
+                            lastFocus = RootShell.currentFocus()
+                            when (UnlockStrategy.actionFor(attempt, MAX_SWIPE_UNLOCK, lastFocus)) {
+                                UnlockStrategy.Action.COLLAPSE_SHADE -> {
+                                    // Bounded separately: if the shade cannot be collapsed, keep
+                                    // counting this against the swipe budget instead of looping.
+                                    if (collapseTries < MAX_COLLAPSE_TRIES) {
+                                        collapseTries++
+                                        log("焦点在通知栏($lastFocus)，先收起通知栏(第 $collapseTries 次)")
+                                        RootShell.collapseStatusBar()
+                                        Thread.sleep(400L)
+                                        attempt--
+                                        continue
+                                    }
+                                    log("通知栏无法收起，继续尝试上滑")
+                                    RootShell.swipe(cx, startY, cx, endY, 300)
+                                }
+                                UnlockStrategy.Action.SWIPE -> {
+                                    if (UnlockStrategy.isProximityGuide(lastFocus)) {
+                                        log("检测到防误触遮罩($lastFocus)，改用上滑兜底")
+                                    }
+                                    val swiped = RootShell.swipe(cx, startY, cx, endY, 300)
+                                    log("第 $attempt 次上滑解锁(${if (swiped) "已发送" else "失败"})")
+                                }
+                                UnlockStrategy.Action.DISMISS_KEYGUARD -> {
+                                    val sent = RootShell.dismissKeyguard()
+                                    log("第 $attempt 次 dismiss-keyguard(${if (sent) "已发送" else "失败"})")
+                                }
+                                UnlockStrategy.Action.GIVE_UP -> Unit
+                            }
                             Thread.sleep(1_500L)
                             unlocked = !keyguard.isKeyguardLocked
-                            if (!unlocked) {
-                                RootShell.dismissKeyguard()
-                                Thread.sleep(500L)
-                                unlocked = !keyguard.isKeyguardLocked
-                            }
                         }
                     }
                     if (!unlocked) {
-                        val focus = RootShell.currentFocus()
-                        val hint = if (focus.contains("ScreenOnProximitySensorGuide")) {
-                            "（被小米防误触遮罩拦截，请检查顶部遮挡或关闭系统防误触模式）"
-                        } else if (focus.isNotBlank()) {
-                            "（当前焦点：$focus）"
-                        } else ""
-                        fail("无密码锁屏解锁失败$hint，打卡终止")
+                        val focus = lastFocus.ifBlank { RootShell.currentFocus() }
+                        fail("无密码锁屏解锁失败${UnlockStrategy.failureHint(focus)}，打卡终止")
                         return@Thread
                     }
                 }
