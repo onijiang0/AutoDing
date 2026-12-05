@@ -105,6 +105,25 @@ internal object WeeklySchedule {
         return out.sorted()
     }
 
+    /**
+     * True when [at] falls on a selected weekday AND its minute is one of the configured slots.
+     *
+     * The scheduler already filters by weekday when it picks the next alarm, but the executor and
+     * the LSPosed host fallback only look at the on/off switch and the leave window. A stale or
+     * forged trigger could therefore punch on a day the user explicitly deselected, so claim()
+     * re-checks this before anything is consumed.
+     */
+    fun slotAllowedOn(at: Long, days: Int, minutes: List<Int>): Boolean {
+        if (days == 0) return false
+        val times = minutes.filter { it in 0 until 1440 }
+        if (times.isEmpty()) return false
+        val clock = Calendar.getInstance(timeZone).apply { timeInMillis = at }
+        val weekday = (clock.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        if (days and (1 shl weekday) == 0) return false
+        val minute = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
+        return times.contains(minute)
+    }
+
     fun next(
         after: Long,
         pauseUntil: Long,

@@ -173,7 +173,20 @@ internal class AttendanceScheduler(private val context: Context) {
      */
     private fun rescheduleLocked(now: Long) {
         if (dueSlot(now) != null) {
-            return
+            // The pending slot is still claimable, so it is normally kept. But if the user just
+            // deselected this weekday (e.g. removed Sunday), keeping it would run a punch they
+            // explicitly cancelled. In that case the plan wins and the slot is dropped.
+            val pending = dueSlot(now)!!
+            val currentPlan = WeeklySchedule.snapshot(days, times)
+            if (!WeeklySchedule.slotAllowedOn(pending, currentPlan.days, currentPlan.normalized)) {
+                Log.i(TAG, "待执行班次 $pending 已不在所选星期内，取消并重排")
+                cancelAlarm(REQUEST_MAIN)
+                cancelAlarm(REQUEST_BACKUP)
+                clearRegistration()
+                // Fall through to planning the next allowed slot.
+            } else {
+                return
+            }
         }
         val plan = preparePlan(now)
         if (plan == null) {
@@ -478,6 +491,13 @@ internal class AttendanceScheduler(private val context: Context) {
                 noteRejection(time, "班次已从排班移除")
                 dropUnusableRegistration()
                 return@locked ClaimOutcome(null, null, source, "班次已从排班移除")
+            }
+            // Last line of defence for the user's weekday selection. The executor and the host
+            // fallback never look at the weekday, so a trigger that survived an old schedule (or
+            // was forged) must be refused here, before any credentials are consumed.
+            if (!WeeklySchedule.slotAllowedOn(time, plan.days, plan.normalized)) {
+                noteRejection(time, "当天不在所选星期内")
+                return@locked ClaimOutcome(null, null, source, "当天不在所选星期内")
             }
             val now = System.currentTimeMillis()
             val early = now - time < -EARLY_DELIVERY_TOLERANCE_MS
