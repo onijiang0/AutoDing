@@ -90,3 +90,8 @@ lint/tmp/
 # Python 缓存
 __pycache__/
 *.pyc
+
+# 签名材料不入库
+*.jks
+*.keystore
+keystore.properties

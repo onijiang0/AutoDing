@@ -59,13 +59,13 @@ internal object PunchTargetGuard {
      * activity and covers (x, y) while accepting touch input.
      */
     fun obscuredBy(windowsDump: String, currentFocus: String, targetActivity: String, x: Int, y: Int): String? {
-        if (currentFocus.isNotBlank() && !currentFocus.contains(PACKAGE)) {
-            return "焦点窗口非钉钉($currentFocus)"
-        }
-        if (windowsDump.isBlank()) return null
-
+        // Fail closed: an empty focus, an empty dump or an unparsable dump all mean "we cannot
+        // prove the target is unobscured", which must not be treated as "clear".
+        if (currentFocus.isBlank()) return "无法读取焦点窗口，暂不点击"
+        if (!currentFocus.contains(PACKAGE)) return "焦点窗口非钉钉($currentFocus)"
+        if (windowsDump.isBlank()) return "窗口列表为空，无法确认无遮挡"
         val windows = parseWindows(windowsDump)
-        if (windows.isEmpty()) return null
+        if (windows.isEmpty()) return "窗口列表解析失败，无法确认无遮挡"
         val shortName = targetActivity.substringAfterLast('.')
         for (win in windows) {
             if (win.pkg == DINGTALK_PKG &&

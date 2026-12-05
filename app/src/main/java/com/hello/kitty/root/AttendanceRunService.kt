@@ -29,7 +29,14 @@ class AttendanceRunService : Service() {
             }
             val text = intent?.getStringExtra(EXTRA_PROGRESS)?.takeIf { it.isNotBlank() }
                 ?: "等待钉钉模块回传坐标"
-            val notification = Notification.Builder(this, CHANNEL)
+            // Two-argument Notification.Builder is API 26+; minSdk is 23.
+            @Suppress("DEPRECATION")
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(this, CHANNEL)
+            } else {
+                Notification.Builder(this)
+            }
+            val notification = builder
                 .setSmallIcon(android.R.drawable.ic_popup_sync)
                 .setContentTitle("正在执行打卡流程")
                 .setContentText(text)
@@ -64,7 +71,13 @@ class AttendanceRunService : Service() {
         fun updateProgress(context: Context, text: String) {
             runCatching {
                 val manager = context.getSystemService(NotificationManager::class.java) ?: return
-                val notification = Notification.Builder(context, CHANNEL)
+                @Suppress("DEPRECATION")
+                val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Notification.Builder(context, CHANNEL)
+                } else {
+                    Notification.Builder(context)
+                }
+                val notification = builder
                     .setSmallIcon(android.R.drawable.ic_popup_sync)
                     .setContentTitle("正在执行打卡流程")
                     .setContentText(text)

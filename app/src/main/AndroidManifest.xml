@@ -23,6 +23,12 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
 
+    <!-- 模块与应用之间的控制通道：仅同签名应用可持有并投递 -->
+    <permission
+        android:name="com.hello.kitty.permission.CONTROL"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.hello.kitty.permission.CONTROL" />
+
     <application
         android:name=".BaseApplication"
         android:allowBackup="true"

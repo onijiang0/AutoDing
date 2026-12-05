@@ -17,6 +17,9 @@ internal object RootShell {
     private const val TAG = "KittyRootShell"
 
     const val REQUEST_TOKEN = "com.hello.kitty.REQUEST_TOKEN"
+
+    /** Signature-level permission shared with the LSPosed module (same APK signature). */
+    private const val CONTROL_PERMISSION = "com.hello.kitty.permission.CONTROL"
     @Volatile private var canReadPrivateFiles = false
 
     data class Result(val ok: Boolean, val exitCode: Int, val output: String)
@@ -39,7 +42,19 @@ internal object RootShell {
                 }
             }.apply { start() }
 
-            val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            // Process.waitFor(long, TimeUnit) is API 26+; minSdk is 23.
+            val finished = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+            } else {
+                // Older devices: poll exitValue() (throws IllegalThreadStateException while alive)
+                // instead of blocking forever.
+                val deadline = System.currentTimeMillis() + timeoutMs
+                while (System.currentTimeMillis() < deadline) {
+                    if (runCatching { process.exitValue() }.isSuccess) break
+                    Thread.sleep(50L)
+                }
+                runCatching { process.exitValue() }.isSuccess
+            }
             if (!finished) {
                 process.destroyForcibly()
                 reader.join(200L)
@@ -119,8 +134,12 @@ internal object RootShell {
     fun queryModulePage(context: Context? = null): JSONObject? {
         val token = UUID.randomUUID().toString()
         val viaBroadcast = listenForModuleResult(context, token)
+        // -p limits the target to DingTalk; --receiver-permission additionally requires the
+        // receiving component to hold our signature permission, so only the injected module
+        // (same APK signature) can answer.
         val sent = exec(
-            "am broadcast -a com.hello.kitty.DOM_QUERY --es $REQUEST_TOKEN $token -p ${Constant.DINGDING}",
+            "am broadcast -a com.hello.kitty.DOM_QUERY --es $REQUEST_TOKEN $token " +
+                "-p ${Constant.DINGDING} --receiver-permission $CONTROL_PERMISSION",
             3_000L
         )
         if (!sent.ok) {
@@ -170,11 +189,13 @@ internal object RootShell {
                 }
             }
             val filter = IntentFilter("com.hello.kitty.DOM_RESULT")
+            // Accept replies only from a sender holding our signature permission, so a third
+            // party cannot inject forged coordinates for the pending token.
             if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(receiver, filter, 2)
+                context.registerReceiver(receiver, filter, CONTROL_PERMISSION, null, 2)
             } else {
                 @Suppress("DEPRECATION")
-                context.registerReceiver(receiver, filter)
+                context.registerReceiver(receiver, filter, CONTROL_PERMISSION, null)
             }
             reply.registered(receiver, context)
         }

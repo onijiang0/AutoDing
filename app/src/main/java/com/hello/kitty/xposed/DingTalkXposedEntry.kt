@@ -36,6 +36,11 @@ private const val DINGTALK = "com.alibaba.android.rimet"
 private const val KITTY_PKG = "com.hello.kitty"
 private const val REQUEST_TOKEN = "com.hello.kitty.REQUEST_TOKEN"
 private const val ATTENDANCE_CREATED = "com.hello.kitty.ATTENDANCE_CREATED"
+/**
+ * Signature-level permission owned by this app. Only packages signed with the same certificate
+ * hold it, which is what makes the module's control channel non-forgeable.
+ */
+private const val ControlChannelPermission = "com.hello.kitty.permission.CONTROL"
 private const val DOM_QUERY = "com.hello.kitty.DOM_QUERY"
 private const val DOM_RESULT = "com.hello.kitty.DOM_RESULT"
 private const val SYNC_SCHEDULE = "com.hello.kitty.SYNC_SCHEDULE"
@@ -193,12 +198,14 @@ class DingTalkXposedEntry : IXposedHookLoadPackage {
                 addAction(SYNC_SCHEDULE)
                 addAction(HOST_SCHEDULE_WAKE)
             }
-            // Context.RECEIVER_EXPORTED = 2 so RootShell / AutoDing can reach this receiver.
+            // Only this app (same signing certificate) may drive the module. Registering the
+            // control channel as exported let any installed app forge DOM_RESULT coordinates,
+            // which become `input tap` targets executed as root.
             if (Build.VERSION.SDK_INT >= 33) {
-                appCtx.registerReceiver(receiver, filter, 2)
+                appCtx.registerReceiver(receiver, filter, ControlChannelPermission, null, 2)
             } else {
                 @Suppress("DEPRECATION")
-                appCtx.registerReceiver(receiver, filter)
+                appCtx.registerReceiver(receiver, filter, ControlChannelPermission, null)
             }
         }.onFailure {
             registered.set(false)
@@ -494,8 +501,10 @@ class DingTalkXposedEntry : IXposedHookLoadPackage {
         runCatching {
             context.sendBroadcast(Intent(DOM_RESULT).apply {
                 setPackage(KITTY_PKG)
+                // Restrict delivery to holders of our signature permission; otherwise any app
+                // could passively collect page coordinates and replay them.
                 putExtra("payload", json.toString())
-            })
+            }, ControlChannelPermission)
         }
     }
 

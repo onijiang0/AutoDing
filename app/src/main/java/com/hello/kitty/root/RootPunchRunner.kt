@@ -57,7 +57,7 @@ internal object RootPunchRunner {
             notifyCaller(onComplete, false, "已有打卡任务正在运行")
             return false
         }
-        Thread({
+        val worker = Thread({
             val details = mutableListOf<String>()
             fun stamp(): String = SimpleDateFormat("HH:mm:ss", Locale.CHINA).format(Date())
             if (!initialNote.isNullOrBlank()) details += "[${stamp()}] $initialNote"
@@ -308,6 +308,12 @@ internal object RootPunchRunner {
                             // input tap may be delivered even when the shell command times out.
                             // Record the phase first: if the write fails we must not tap, because a
                             // later restart would have no way to know the tap might already be out.
+                            // Re-check the switch right before the tap: the user may have turned
+                            // it off during the (up to several seconds) validation above.
+                            if (paused()) {
+                                fail(pausedReason)
+                                return@Thread
+                            }
                             if (slotAt > 0L &&
                                 !RunStateStore.setPhase(app, slotAt, RunStage.CIRCLE_CLICKING, "圆区 $x,$y")
                             ) {
@@ -358,6 +364,10 @@ internal object RootPunchRunner {
                                     AttendanceRunService.updateProgress(app, "顶部有通知或浮窗遮挡，等待让出")
                                 }
                                 continue
+                            }
+                            if (paused()) {
+                                fail(pausedReason)
+                                return@Thread
                             }
                             if (slotAt > 0L &&
                                 !RunStateStore.setPhase(app, slotAt, RunStage.ENTRY_CLICKING, "入口 $x,$y")
@@ -421,12 +431,22 @@ internal object RootPunchRunner {
                     }
                 }
                 fail("共 $rounds 轮尝试均未完成：$lastReason")
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
+                // Catch Throwable, not just Exception: an Error would otherwise skip finish() and
+                // leave enable_screen_on_proximity_sensor at 0 permanently.
                 Log.e(TAG, "自动打卡异常", error)
                 fail("自动打卡异常：${error.message ?: error.javaClass.simpleName}")
             }
-        }, "kitty-root-attendance").apply { isDaemon = false }.start()
-        return true
+        }, "kitty-root-attendance").apply { isDaemon = false }
+        // A failed start() would leave `running` set forever, blocking every later shift.
+        return try {
+            worker.start()
+            true
+        } catch (error: Throwable) {
+            running.set(false)
+            notifyCaller(onComplete, false, "无法创建打卡线程：${error.message ?: error.javaClass.simpleName}")
+            false
+        }
     }
 
     private fun notifyCaller(
