@@ -47,6 +47,18 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
         refreshPushSummary()
     }
 
+    /** 推送入口右侧的状态摘要，进入页面时刷新。 */
+    private fun refreshPushSummary() {
+        val ctx = context ?: return
+        val enabled = PushSettings.isEnabled(ctx)
+        val endpoint = PushSettings.url(ctx)
+        viewBinding!!.pushSettingsValue.text = when {
+            !enabled -> "已关闭"
+            endpoint.isBlank() -> "未配置地址"
+            else -> "已开启 · ${WebhookNotifier.kindOf(endpoint).label}"
+        }
+    }
+
     override fun initEvent() {
         viewBinding!!.btnTestLaunchDing.setOnClickListener(this)
         viewBinding!!.execLogLayout.setOnClickListener(this)
