@@ -23,7 +23,8 @@ import java.util.TimeZone
 /**
  * 打卡结果推送到企业微信 / 钉钉群机器人。
  *
- * 只推送本应用自己的打卡结果，不做通用通知转发，因此不需要「通知使用权」。
+ * 版式与「每周排班」保持一致：标题栏 + 分区标题 + 卡片 + 底部按钮，
+ * 只推送本应用自己的打卡结果，不需要通知使用权。
  */
 class PushSettingsActivity : AppCompatActivity() {
     private lateinit var ui: ScheduleViews
@@ -52,6 +53,7 @@ class PushSettingsActivity : AppCompatActivity() {
             setBackgroundColor(ScheduleViews.BACKGROUND)
             setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(12))
         }
+        // 标题栏与排班页一致：小返回按钮 + 25sp 粗体标题
         root.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(
@@ -62,16 +64,14 @@ class PushSettingsActivity : AppCompatActivity() {
                 ui.text("结果推送", 25, bold = true),
                 LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = ui.dp(12) }
             )
-        }, ui.block(0, 12))
+        }, ui.block(0, 16))
         content = ui.column()
+        root.addView(ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = false
+            addView(content, ViewGroup.LayoutParams(-1, -2))
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
         footer = ui.column()
-        root.addView(
-            ScrollView(this).apply {
-                isFillViewport = true
-                addView(content, ViewGroup.LayoutParams(-1, -2))
-            },
-            LinearLayout.LayoutParams(-1, 0, 1f)
-        )
         root.addView(footer, ui.block(8))
         setContentView(root)
         render()
@@ -81,25 +81,27 @@ class PushSettingsActivity : AppCompatActivity() {
         content.removeAllViews()
         footer.removeAllViews()
 
-        content.addView(ui.heading("推送开关", "打卡结束后把结果发到群里"), ui.block(4, 12))
-        val card = ui.card(padding = 4)
-        card.addView(ui.row("启用推送", if (enabled) "已开启" else "已关闭") {
+        // —— 开关区 ——
+        content.addView(ui.heading("推送开关", "打卡结束后发到群里"), ui.block(4, 12))
+        val switches = ui.card(padding = 4)
+        switches.addView(ui.toggleRow("启用推送", enabled) {
             enabled = !enabled
             render()
-        }, ui.block(0, 0))
-        card.addView(ui.divider())
-        card.addView(ui.row("推送成功结果", if (notifySuccess) "推送" else "不推送") {
+        })
+        switches.addView(ui.divider())
+        switches.addView(ui.toggleRow("推送成功结果", notifySuccess) {
             notifySuccess = !notifySuccess
             render()
         })
-        card.addView(ui.divider())
-        card.addView(ui.row("推送失败结果", if (notifyFailure) "推送" else "不推送") {
+        switches.addView(ui.divider())
+        switches.addView(ui.toggleRow("推送失败结果", notifyFailure) {
             notifyFailure = !notifyFailure
             render()
         })
-        content.addView(card, ui.block(0, 16))
+        content.addView(switches, ui.block(0, 18))
 
-        content.addView(ui.heading("Webhook 地址", "企业微信 / 钉钉群机器人"), ui.block(0, 16))
+        // —— 地址区 ——
+        content.addView(ui.heading("Webhook 地址", "企业微信 / 钉钉"), ui.block(0, 18))
         val urlCard = ui.card(padding = 14)
         urlField = EditText(this).apply {
             setText(PushSettings.url(this@PushSettingsActivity))
@@ -108,37 +110,44 @@ class PushSettingsActivity : AppCompatActivity() {
             setSingleLine(false)
             minLines = 2
             textSize = 13f
-            setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10))
-            background = ui.rounded(ScheduleViews.WHITE, 10, ScheduleViews.MUTED)
+            setTextColor(ScheduleViews.INK)
+            setHintTextColor(ScheduleViews.MUTED)
+            setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10))
+            background = ui.rounded(ScheduleViews.BACKGROUND, 10, ScheduleViews.LINE)
         }
         urlCard.addView(urlField, LinearLayout.LayoutParams(-1, -2))
-        urlCard.addView(
+        content.addView(urlCard, ui.block(0, 10))
+
+        content.addView(
             ui.text(
-                "企业微信：群设置 → 群机器人 → 添加 → 复制 Webhook 地址\n" +
-                    "钉钉：群设置 → 智能群助手 → 添加机器人 → 自定义 → 复制 Webhook",
+                "企业微信：群设置 → 群机器人 → 添加 → 复制 Webhook\n" +
+                    "钉钉：群设置 → 智能群助手 → 添加机器人 → 自定义 → 复制",
                 13, ScheduleViews.MUTED
             ),
-            ui.block(8, 0)
+            ui.block(10, 0)
         )
-        content.addView(urlCard, ui.block(0, 8))
 
+        // —— 上次结果 ——
         val lastResult = PushSettings.lastResult(this)
-        val lastAt = PushSettings.lastAt(this)
         if (lastResult.isNotBlank()) {
-            content.addView(
-                ui.text("上次推送：${if (lastAt > 0) formatTime(lastAt) + " · " else ""}$lastResult", 13, ScheduleViews.MUTED),
-                ui.block(0, 12)
-            )
+            val at = PushSettings.lastAt(this)
+            content.addView(ui.heading("上次推送", if (at > 0) formatTime(at) else ""), ui.block(0, 18))
+            content.addView(ui.card(padding = 14).apply {
+                addView(ui.text(lastResult, 13, ScheduleViews.INK))
+            })
         }
 
-        content.addView(ui.text(
-            "只推送本应用的打卡结果，不读取其它应用的通知，无需通知使用权。\n" +
-                "推送失败不会影响打卡，失败原因显示在「上次推送」里。",
-            13, ScheduleViews.MUTED
-        ), ui.block(0, 16))
+        content.addView(
+            ui.text(
+                "只推送本应用的打卡结果，不读取其它应用的通知。\n" +
+                    "推送失败不影响打卡，失败原因显示在「上次推送」。",
+                13, ScheduleViews.MUTED
+            ),
+            ui.block(0, 18)
+        )
 
-        footer.addView(ui.button("发送测试消息") { sendTest() }, ui.block(0, 8))
-        footer.addView(ui.button("保存", primary = true) { save() })
+        footer.addView(ui.button("发送测试消息", false) { sendTest() }, ui.block(0, 8))
+        footer.addView(ui.button("保存", true) { save() })
     }
 
     private fun save() {
@@ -151,13 +160,12 @@ class PushSettingsActivity : AppCompatActivity() {
             ToastUtils.showShort("Webhook 地址应以 http 开头")
             return
         }
-        val ok = PushSettings.save(this, enabled, url, notifySuccess, notifyFailure)
-        if (!ok) {
+        if (!PushSettings.save(this, enabled, url, notifySuccess, notifyFailure)) {
             ToastUtils.showShort("保存失败，请重试")
             return
         }
         ToastUtils.showShort("已保存")
-        render()
+        finish()
     }
 
     private fun sendTest() {
@@ -166,7 +174,7 @@ class PushSettingsActivity : AppCompatActivity() {
             ToastUtils.showShort("请先填写 Webhook 地址")
             return
         }
-        // 测试前先把当前输入落盘，避免用户改了地址却没保存就测试。
+        // 测试前先落盘，避免改了地址却没保存就测试。
         if (!PushSettings.save(this, enabled, url, notifySuccess, notifyFailure)) {
             ToastUtils.showShort("保存失败，请重试")
             return

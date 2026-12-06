@@ -55,6 +55,28 @@ internal class ScheduleViews(private val context: Context) {
         thumbTintList = ColorStateList.valueOf(WHITE)
     }
 
+    /**
+     * 左标题 + 右开关的整行，供设置类页面复用。
+     * 与 row() 的区别是右侧是可切换控件而不是文字，点击整行即可切换。
+     */
+    fun toggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(54)
+        setPadding(dp(16), dp(9), dp(16), dp(9))
+        addView(text(title, 16), LinearLayout.LayoutParams(0, -2, 1f))
+        val switch = toggle("", checked).apply {
+            minWidth = dp(44)
+            setPadding(0, 0, 0, 0)
+            isClickable = false
+            isFocusable = false
+        }
+        addView(switch)
+        click(this, "$title，${if (checked) "已开启" else "已关闭"}") {
+            switch.isChecked = !switch.isChecked
+            onChange(switch.isChecked)
+        }
+    }
+
     fun divider() = View(context).apply {
         setBackgroundColor(LINE)
         layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
