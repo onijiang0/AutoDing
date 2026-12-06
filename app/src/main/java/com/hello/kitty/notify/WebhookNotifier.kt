@@ -34,16 +34,42 @@ internal object WebhookNotifier {
     }
 
     /**
+     * 群机器人文本消息。企微与钉钉的文本结构一致，@ 提醒的字段名也一致：
+     *   mentioned_list      被 @ 的成员（企微填 userid，钉钉填手机号）
+     *   mentioned_mobile_list  被 @ 的手机号
+     * 两者都是可选数组，留空即不 @。
+     */
+    fun textPayload(content: String, atMobiles: List<String> = emptyList(), atAll: Boolean = false): String {
+        val mobiles = atMobiles.filter { it.isNotBlank() }
+        val mention = buildString {
+            if (mobiles.isNotEmpty()) {
+                append(",\"mentioned_mobile_list\":[")
+                append(mobiles.joinToString(",") { quote(it) })
+                append("]")
+            }
+            if (atAll) append(",\"mentioned_list\":[\"@all\"]")
+        }
+        return """{"msgtype":"text","text":{"content":${quote(content)}$mention}}"""
+    }
+
+    /**
      * 发送一条文本消息。返回值说明结果，便于界面与日志直接展示。
      * 网络失败不会抛出：推送是附加能力，不能影响打卡主流程。
      */
-    fun send(context: Context, url: String, title: String, body: String): Result {
+    fun send(
+        context: Context,
+        url: String,
+        title: String,
+        body: String,
+        atMobiles: List<String> = emptyList(),
+        atAll: Boolean = false
+    ): Result {
         if (url.isBlank()) return Result(false, "未配置 webhook")
         val content = buildString {
             if (title.isNotBlank()) append(title).append('\n')
             append(body)
         }
-        val payload = buildPayload(content)
+        val payload = textPayload(content, atMobiles, atAll)
         return try {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -57,7 +83,9 @@ internal object WebhookNotifier {
             val text = (if (code in 200..299) connection.inputStream else connection.errorStream)
                 ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             connection.disconnect()
-            val ok = code in 200..299 && !text.contains("\"errcode\":") || text.contains("\"errcode\":0")
+            // 企微/钉钉都用 errcode 表达业务结果，0 才是成功。
+            val businessOk = !text.contains("\"errcode\":") || text.contains("\"errcode\":0")
+            val ok = code in 200..299 && businessOk
             val summary = "HTTP $code ${text.take(120)}".trim()
             if (!ok) Log.w(TAG, "推送失败: $summary") else Log.i(TAG, "推送成功: $summary")
             Result(ok, summary)
@@ -65,14 +93,6 @@ internal object WebhookNotifier {
             Log.w(TAG, "推送异常", error)
             Result(false, error.message ?: error.javaClass.simpleName)
         }
-    }
-
-    /** 供回归测试直接校验 payload 结构，生产路径不调用。 */
-    internal fun buildPayloadForTest(content: String): String = buildPayload(content)
-
-    private fun buildPayload(content: String): String {
-        // 企业微信与钉钉的文本消息结构一致。
-        return """{"msgtype":"text","text":{"content":${quote(content)}}}"""
     }
 
     /** 最小 JSON 字符串转义，避免引号与换行破坏 payload。 */

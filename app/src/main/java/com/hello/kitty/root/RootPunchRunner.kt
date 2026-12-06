@@ -84,7 +84,7 @@ internal object RootPunchRunner {
                     // 推送到群机器人。异步执行且自带异常保护，不影响打卡结论。
                     runCatching {
                         PushSettings.notifyResult(
-                            app, sourceLabel, punch ?: "自动识别", succeeded, summary
+                            app, sourceLabel, punch ?: "自动识别", succeeded, summary, logForCaller
                         )
                     }.onFailure { Log.w(TAG, "推送打卡结果失败", it) }
                 } finally {

@@ -42,17 +42,15 @@ internal class ScheduleViews(private val context: Context) {
         setPadding(dp(padding), dp(padding), dp(padding), dp(padding))
     }
 
+    /**
+     * 开关统一走系统默认配色，与 fragment_settings.xml 里的 SwitchCompat 保持一致。
+     * 之前这里自定义了 track/thumb 颜色，导致同一应用里出现两种蓝色开关。
+     */
     fun toggle(value: String, enabled: Boolean) = SwitchCompat(context).apply {
         text = value
-        setTextColor(WHITE)
         textSize = 17f
         minHeight = dp(48)
         isChecked = enabled
-        trackTintList = ColorStateList(
-            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(0xFF709BFF.toInt(), 0xFF8593A5.toInt())
-        )
-        thumbTintList = ColorStateList.valueOf(WHITE)
     }
 
     /**
@@ -72,8 +70,9 @@ internal class ScheduleViews(private val context: Context) {
         }
         addView(switch)
         click(this, "$title，${if (checked) "已开启" else "已关闭"}") {
-            switch.isChecked = !switch.isChecked
-            onChange(switch.isChecked)
+            val next = !switch.isChecked
+            switch.isChecked = next
+            onChange(next)
         }
     }
 
@@ -125,6 +124,25 @@ internal class ScheduleViews(private val context: Context) {
     private fun chevron() = text("›", 23, MUTED).apply {
         setPadding(dp(10), 0, 0, 0)
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    /**
+     * 标题栏返回按钮：无边框、透明背景，只留一个 ‹ 字形。
+     * 之前复用 button() 会在按钮外再套一层描边方块，看起来像「方块里套方块」。
+     */
+    fun backButton(action: () -> Unit) = androidx.appcompat.widget.AppCompatButton(context).apply {
+        text = "\u2039"
+        textSize = 26f
+        setTextColor(INK)
+        setAllCaps(false)
+        stateListAnimator = null
+        minWidth = 0
+        minimumWidth = 0
+        minHeight = 0
+        minimumHeight = dp(44)
+        setPadding(0, 0, 0, 0)
+        background = null
+        click(this, "返回", action)
     }
 
     fun button(label: String, primary: Boolean = true, action: () -> Unit) =
