@@ -2,14 +2,6 @@ package com.hello.kitty
 
 import android.app.Application
 import android.content.Context
-import cn.jpush.android.api.JPushInterface
-import cn.vove7.andro_accessibility_api.AccessibilityApi
-import com.blankj.utilcode.util.CacheDiskUtils
-import com.hello.kitty.greendao.DaoMaster
-import com.hello.kitty.greendao.DaoMaster.DevOpenHelper
-import com.hello.kitty.greendao.DaoSession
-import com.hello.kitty.service.BaseAccessibilityService
-import com.hello.kitty.service.GestureService
 import com.hello.kitty.schedule.AttendanceScheduler
 import com.hello.kitty.schedule.AttendanceFailureNotification
 import com.hello.kitty.schedule.ExecutionLogStore
@@ -21,20 +13,6 @@ class BaseApplication : Application() {
         super.onCreate()
         application = this
         Utils.init(this)
-        initDataBase()
-        JPushInterface.setDebugMode(true)
-        JPushInterface.init(this)
-        val strings = HashSet<String>()
-        strings.add("main")
-        JPushInterface.setTags(this, 0, strings)
-        val pushRegId = JPushInterface.getRegistrationID(this)
-        CacheDiskUtils.getInstance().put("pushRegId", pushRegId)
-
-        //辅助服务
-        AccessibilityApi.apply {
-            BASE_SERVICE_CLS = BaseAccessibilityService::class.java
-            GESTURE_SERVICE_CLS = GestureService::class.java
-        }
         if (android.os.Build.VERSION.SDK_INT < 28 || getProcessName() == packageName) {
             reportMissedSlotIfAny()
             resumeUnfinishedRun()
@@ -81,18 +59,7 @@ class BaseApplication : Application() {
         application = this;
     }
 
-    private fun initDataBase() {
-        val helper = DevOpenHelper(this, "DingRecord.db")
-        val db = helper.writableDatabase
-        val daoMaster = DaoMaster(db)
-        daoSession = daoMaster.newSession()
-    }
-
     companion object {
-        @JvmStatic
-        var daoSession: DaoSession? = null
-            private set
-
         @Volatile
         var application: BaseApplication? = null
     }

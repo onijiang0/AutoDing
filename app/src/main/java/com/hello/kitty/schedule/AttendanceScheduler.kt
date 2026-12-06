@@ -39,7 +39,6 @@ internal class AttendanceScheduler(private val context: Context) {
                 Log.e(TAG, "保存总开关失败，状态可能未生效")
                 return@locked
             }
-            if (!value) clearPendingRecovery()
             reschedule()
         }
     var pauseUntil: Long
@@ -51,14 +50,12 @@ internal class AttendanceScheduler(private val context: Context) {
                 Log.e(TAG, "保存请假时间失败，状态可能未生效")
                 return@locked
             }
-            if (value > System.currentTimeMillis()) clearPendingRecovery()
             reschedule()
         }
     var failureRestartFallback: Boolean
         get() = prefs.getBoolean(KEY_FAILURE_RESTART_FALLBACK, false)
         set(value) {
             prefs.edit().putBoolean(KEY_FAILURE_RESTART_FALLBACK, value).commit()
-            if (!value) clearPendingRecovery()
         }
     val days: Int
         get() = prefs.getInt("weekdays", WeeklySchedule.DEFAULT_DAYS)
@@ -597,34 +594,6 @@ internal class AttendanceScheduler(private val context: Context) {
         return label ?: WeeklySchedule.slotLabel(minuteOfDay(slotTime), plan.normalized) ?: "上班打卡"
     }
 
-    fun armPendingRecovery(punch: String, now: Long = System.currentTimeMillis()): Boolean {
-        if (!failureRestartFallback || !enabled || now < pauseUntil) return false
-        val lastAt = prefs.getLong(KEY_LAST_RECOVERY_AT, 0L)
-        if (now - lastAt in 0L until RECOVERY_COOLDOWN_MS) return false
-        return prefs.edit()
-            .putString(KEY_PENDING_RECOVERY_PUNCH, punch)
-            .putLong(KEY_PENDING_RECOVERY_EXPIRES, now + RECOVERY_WINDOW_MS)
-            .putLong(KEY_LAST_RECOVERY_AT, now)
-            .commit()
-    }
-
-    fun consumePendingRecovery(now: Long = System.currentTimeMillis()): String? {
-        val punch = prefs.getString(KEY_PENDING_RECOVERY_PUNCH, null)
-        val expires = prefs.getLong(KEY_PENDING_RECOVERY_EXPIRES, 0L)
-        if (punch == null && expires == 0L) return null
-        clearPendingRecovery()
-        if (punch.isNullOrBlank() || now > expires) return null
-        if (!enabled || !failureRestartFallback || now < pauseUntil) return null
-        return punch
-    }
-
-    fun clearPendingRecovery() {
-        prefs.edit()
-            .remove(KEY_PENDING_RECOVERY_PUNCH)
-            .remove(KEY_PENDING_RECOVERY_EXPIRES)
-            .commit()
-    }
-
     private fun existingAlarm(requestCode: Int = REQUEST_MAIN): Boolean =
         PendingIntent.getBroadcast(
             context, requestCode, alarmIntent(),
@@ -645,11 +614,6 @@ internal class AttendanceScheduler(private val context: Context) {
         private const val DELIVERY_WINDOW = 5 * 60 * 1000L
         private const val STALE_SLOT_MS = 24 * 60 * 60 * 1000L
         private const val KEY_FAILURE_RESTART_FALLBACK = "failure_restart_fallback"
-        private const val KEY_PENDING_RECOVERY_PUNCH = "pending_recovery_punch"
-        private const val KEY_PENDING_RECOVERY_EXPIRES = "pending_recovery_expires"
-        private const val KEY_LAST_RECOVERY_AT = "last_recovery_at"
-        private const val RECOVERY_COOLDOWN_MS = 10 * 60 * 1000L
-        private const val RECOVERY_WINDOW_MS = 90 * 1000L
         private const val BACKUP_DELAY_MS = 60 * 1000L
         private const val SLOT_MS = 60 * 1000L
         private const val KEY_SLOT_DATE = "slot_date"

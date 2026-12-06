@@ -18,7 +18,6 @@ import com.hello.kitty.schedule.AttendanceScheduler
 import com.hello.kitty.ui.ScheduleActivity
 import com.hello.kitty.ui.WelcomeActivity
 import com.hello.kitty.schedule.ScheduleViews
-import com.hello.kitty.utils.SendMailUtil
 import com.hello.kitty.utils.Utils
 
 class AutoDingDingFragment : Fragment(R.layout.fragment_day) {
@@ -38,12 +37,6 @@ class AutoDingDingFragment : Fragment(R.layout.fragment_day) {
             if (!RootPunchRunner.isRunning) {
                 context.startActivity(Intent(context, WelcomeActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-            val email = Utils.readEmailAddress()
-            if (email.isEmpty()) {
-                ToastUtils.showShort("收件邮箱未设置")
-            } else if (notification.isNotEmpty()) {
-                SendMailUtil.send(email, notification)
             }
         }
     }

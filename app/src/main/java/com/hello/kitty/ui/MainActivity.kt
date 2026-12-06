@@ -22,15 +22,9 @@ import com.hello.kitty.R
 import com.hello.kitty.actions.DingSignAction
 import com.hello.kitty.adapter.FragAdapter
 import com.hello.kitty.databinding.ActivityMainBinding
-import com.hello.kitty.service.BaseAccessibilityService
 import com.hello.kitty.ui.fragment.AutoDingDingFragment
 import com.hello.kitty.ui.fragment.SettingsFragment
-import com.hello.kitty.utils.AccessibilityUtil
 import com.hello.kitty.utils.Constant
-import com.hello.kitty.utils.MailSender
-import com.hello.kitty.utils.SendMailUtil
-import com.hello.kitty.utils.SendMailUtil.createMail
-import com.hello.kitty.utils.SendMailUtil.send
 import com.hello.kitty.utils.StatusBarColorUtil
 import com.hello.kitty.utils.Utils
 import com.hello.kitty.utils.launchWithExpHandler
@@ -66,70 +60,9 @@ class MainActivity : AndroidxBaseActivity<ActivityMainBinding?>() {
         viewBinding!!.titleView.visibility = android.view.View.GONE
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        execAction(intent)
-    }
-
     override fun initData() {
-        execAction(intent)
         fragmentList.add(AutoDingDingFragment())
         fragmentList.add(SettingsFragment())
-    }
-
-    private fun execAction(intent: Intent) {
-        val action = intent.getStringExtra(EXTRA_ACTION)
-        if (ACTION_SEND_MAIL == action) {
-            val emailAddress = Utils.readEmailAddress()
-            Log.d("action", "sending email:$emailAddress")
-            val emailMessage =
-                "如果发送指令1分钟内收到，说明应用正常运行中。" + TimeUtils.getNowString()
-            send(emailAddress, emailMessage)
-        } else if (ACTION_LAUNCH_DING == action) {
-            try {
-                viewBinding!!.root.postDelayed({
-                    Log.d("action", "trying to launch dingding")
-                    startActivity(IntentUtils.getLaunchAppIntent(Constant.DINGDING))
-                }, 2000)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        } else if (ACTION_SCREENSHOT == action) {
-            val emailAddress = Utils.readEmailAddress()
-            GlobalScope.launch(Dispatchers.IO) {
-                delay(2000)
-                val screenBitmap = ScreenUtils.screenShot(this@MainActivity, false)
-                val temp = filesDir.absolutePath + "screenShot${TimeUtils.getNowString()}.jpg"
-                ImageUtils.save(screenBitmap, temp, Bitmap.CompressFormat.JPEG)
-                val mailInfo = SendMailUtil.createAttachMail(
-                    emailAddress, File(temp),
-                    CacheDiskUtils.getInstance().getString("senderEmail", ""),
-                    CacheDiskUtils.getInstance().getString("senderAuth", "")
-                )
-                LogUtils.d(
-                    temp,
-                    mailInfo.fromAddress,
-                    mailInfo.toAddress,
-                    mailInfo.attachFile?.absolutePath
-                )
-                MailSender().sendAccessoryMail(mailInfo)
-            }
-        } else if (ACTION_MANUAL_SIGN == action) {
-            val dingAction = DingSignAction(enforceSchedule = true, sourceLabel = "远程推送")
-            if (actionJob?.isCompleted.let { it != null && !it }) {
-                toast("有正在运行的任务")
-                return
-            }
-            actionJob = launchWithExpHandler {
-                dingAction.run(this@MainActivity)
-            }
-            actionJob?.invokeOnCompletion {
-                toast("执行结束")
-                val emailAddress = Utils.readEmailAddress()
-                val emailMessage = dingAction.message.toString()
-                SendMailUtil.send(emailAddress, emailMessage)
-            }
-        }
     }
 
     public override fun initEvent() {
@@ -176,9 +109,6 @@ class MainActivity : AndroidxBaseActivity<ActivityMainBinding?>() {
 
     companion object {
         const val EXTRA_ACTION = "action"
-        const val ACTION_SEND_MAIL = "sendMail"
-        const val ACTION_LAUNCH_DING = "launchDing"
-        const val ACTION_SCREENSHOT = "screenShot"
-        const val ACTION_MANUAL_SIGN = "manualSign"
+
     }
 }

@@ -9,10 +9,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
-    <uses-permission android:name="${applicationId}.permission.JPUSH_MESSAGE" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <queries>
         <package android:name="com.alibaba.android.rimet"/>
@@ -64,14 +60,6 @@
 
         <activity android:name=".ui.ScheduleActivity" android:exported="false" />
         <activity
-            android:name=".ui.WakeUnlockActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:showWhenLocked="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:turnScreenOn="true" />
-        <activity
             android:name=".ui.WelcomeActivity"
             android:exported="true">
             <intent-filter>
@@ -84,68 +72,10 @@
             android:name=".ui.MainActivity"
             android:launchMode="singleTask"
             android:screenOrientation="unspecified" />
-        <activity android:name=".ui.HistoryRecordActivity" />
 
         <service
             android:name=".root.AttendanceRunService"
             android:exported="false" />
-        <service
-            android:name=".service.NotificationMonitorService"
-            android:enabled="true"
-            android:exported="false"
-            android:label="自动打开通知监听服务"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-        <service android:name=".service.PushService"
-            android:enabled="true"
-            android:exported="false"
-            android:process=":pushcore">
-            <intent-filter>
-                <action android:name="cn.jiguang.user.service.action" />
-            </intent-filter>
-        </service>
-        <service android:name=".service.PushCoreService"
-            android:enabled="true"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="cn.jpush.android.intent.SERVICE_MESSAGE" />
-                <category android:name="${applicationId}" />
-            </intent-filter>
-        </service>
-        <service android:name=".service.BaseAccessibilityService"
-            android:description="@string/base_ser_desc"
-            android:label="@string/base_ser_desc"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService"/>
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice"
-                android:resource="@xml/base_accessibility_config"/>
-        </service>
-        <service
-            android:name=".service.GestureService"
-            android:description="@string/ges_ser_desc"
-            android:label="@string/ges_ser_desc"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/gesture_accessibility_config" />
-        </service>
-        <receiver android:name=".BatteryLevelReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.BATTERY_LOW"/>
-                <action android:name="android.intent.action.BATTERY_OKAY"/>
-            </intent-filter>
-        </receiver>
         <provider
             android:name=".schedule.PunchTriggerProvider"
             android:authorities="com.hello.kitty.punch.trigger"

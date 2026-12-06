@@ -40,102 +40,11 @@
             android:background="@drawable/bg_schedule_card"
             android:orientation="vertical">
 
-            <RelativeLayout
-                android:id="@+id/emailLayout"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:background="?android:selectableItemBackground"
-                android:paddingHorizontal="16dp">
+            
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:text="邮箱设置"
-                    android:textColor="#142339"
-                    android:textSize="16sp" />
+            
 
-                <TextView
-                    android:id="@+id/emailTextView"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:ellipsize="end"
-                    android:maxWidth="190dp"
-                    android:singleLine="true"
-                    android:textColor="#596B7E"
-                    android:textSize="14sp"
-                    tools:text="example@qq.com" />
-            </RelativeLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="16dp"
-                android:background="#DFE6ED" />
-
-            <RelativeLayout
-                android:id="@+id/pushLayout"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:background="?android:selectableItemBackground"
-                android:paddingHorizontal="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:text="发送推送"
-                    android:textColor="#142339"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/pushTextView"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:ellipsize="end"
-                    android:maxWidth="190dp"
-                    android:singleLine="true"
-                    android:textColor="#596B7E"
-                    android:textSize="14sp"
-                    tools:text="what" />
-            </RelativeLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="16dp"
-                android:background="#DFE6ED" />
-
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:paddingHorizontal="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:text="通知监听"
-                    android:textColor="#142339"
-                    android:textSize="16sp" />
-
-                <CheckBox
-                    android:id="@+id/noticeCheckBox"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true" />
-            </RelativeLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="16dp"
-                android:background="#DFE6ED" />
+            
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -378,38 +287,7 @@
             android:background="@drawable/bg_schedule_card"
             android:orientation="vertical">
 
-            <RelativeLayout
-                android:id="@+id/historyLayout"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:background="?android:selectableItemBackground"
-                android:paddingHorizontal="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:text="打卡记录"
-                    android:textColor="#142339"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/recordSize"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:textColor="#2054D2"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    tools:text="0" />
-            </RelativeLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginHorizontal="16dp"
-                android:background="#DFE6ED" />
+            
 
             <RelativeLayout
                 android:id="@+id/execLogLayout"

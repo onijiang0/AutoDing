@@ -18,24 +18,6 @@ android {
             abiFilters 'armeabi', 'armeabi-v7a', 'arm64-v8a'
             // 还可以添加 'x86', 'x86_64', 'mips', 'mips64'
         }
-
-        manifestPlaceholders = [
-                JPUSH_PKGNAME : applicationId,
-                JPUSH_APPKEY : "f01b8a02b66ea2d632e52e2e", //JPush 上注册的包名对应的 Appkey.
-                JPUSH_CHANNEL : "jpush", //暂时填写默认值即可.
-                VERSION_NAME : versionName,
-                CHANNEL : 'self',
-                DEBUG : true,
-                MEIZU_APPKEY : "MZ-魅族的APPKEY",
-                MEIZU_APPID : "MZ-魅族的APPID",
-                XIAOMI_APPID : "MI-小米的APPID",
-                XIAOMI_APPKEY : "MI-小米的APPKEY",
-                OPPO_APPKEY : "OP-oppo的APPKEY",
-                OPPO_APPID : "OP-oppo的APPID",
-                OPPO_APPSECRET : "OP-oppo的APPSECRET",
-                VIVO_APPKEY : "vivo的APPKEY",
-                VIVO_APPID : "vivo的APPID"
-        ]
     }
 
     signingConfigs {
@@ -102,7 +84,7 @@ android {
     greendao {
         schemaVersion 1//数据库版本号
         targetGenDir 'src/main/java'//设置DaoMaster、DaoSession、Dao目录
-        daoPackage 'xcom.warof.chosen.greendao'//设置DaoMaster、DaoSession、Dao包名
+        daoPackage 'com.hello.kitty.greendao'//设置DaoMaster、DaoSession、Dao包名
     }
 
     buildFeatures {
@@ -145,13 +127,9 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.2.0'
 
     //Google官方授权库
-    implementation 'pub.devrel:easypermissions:3.0.0'
     implementation 'androidx.recyclerview:recyclerview:1.2.1'
     implementation 'androidx.cardview:cardview:1.0.0'
     implementation 'com.google.code.gson:gson:2.8.6'
-    implementation 'com.jzxiang.pickerview:TimePickerDialog:1.0.1'
-    implementation 'com.sun.mail:android-mail:1.6.6'
-    implementation 'com.sun.mail:android-activation:1.6.6'
     //事件总线
     implementation 'com.github.liangjingkanji:Channel:1.1.5'
     //retrofit okhttp
@@ -169,10 +147,7 @@ dependencies {
     //数据库框架
     implementation 'org.greenrobot:greendao:3.3.0'
     implementation "com.blankj:utilcodex:1.30.5"
-    implementation 'cn.jiguang.sdk:jpush:5.2.2'
-    implementation 'cn.jiguang.sdk:joperate:2.0.2'
     //无障碍
-    implementation 'com.github.Krosxx:Android-Auto-Api:4.1.2'
     // Xposed / LSPosed API 82 (runtime provided by LSPosed)
     compileOnly files('compileOnlyLibs/xposed-api-82-stub.jar')
 
