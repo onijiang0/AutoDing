@@ -5,6 +5,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -157,13 +158,25 @@ internal class ScheduleViews(private val context: Context) {
             click(this, null, action)
         }
 
+    /**
+     * 绑定点击并做 400ms 防抖。
+     *
+     * 业务层仍需要自己的状态锁（异步期间禁用按钮），这里只是兜底：
+     * 避免同一帧内的重复 ACTION_UP、或手抖误触导致同一动作执行两次。
+     */
     fun click(view: View, label: String?, action: () -> Unit) {
         val ripple = TypedValue()
         context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
         view.foreground = context.getDrawable(ripple.resourceId)
         view.isFocusable = true
         view.contentDescription = label
-        view.setOnClickListener { action() }
+        var lastClickAt = 0L
+        view.setOnClickListener {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastClickAt < CLICK_DEBOUNCE_MS) return@setOnClickListener
+            lastClickAt = now
+            action()
+        }
     }
 
     fun time(minute: Int): String = if (minute < 0) "未设置" else
@@ -188,6 +201,8 @@ internal class ScheduleViews(private val context: Context) {
         const val INK = 0xFF142339.toInt()
         const val MUTED = 0xFF596B7E.toInt()
         const val LINE = 0xFFDFE6ED.toInt()
+        /** 点击防抖窗口，兼顾误触与正常连点操作。 */
+        private const val CLICK_DEBOUNCE_MS = 400L
         const val BLUE = 0xFF2054D2.toInt()
         const val PALE = 0xFFEAF0FF.toInt()
         const val AMBER = 0xFF92501C.toInt()

@@ -118,14 +118,17 @@ internal object PushSettings {
         detail: String = ""
     ) {
         val app = context.applicationContext
-        if (!isEnabled(app)) return
-        val endpoint = url(app)
-        if (endpoint.isBlank()) return
-        if (succeeded && !notifySuccess(app)) return
-        if (!succeeded && !notifyFailure(app)) return
-        if (onlyManual(app) && !source.contains("手动") && !source.contains("测试")) return
 
         Thread {
+            // 审计修复：开关判定与配置读取全部放到后台线程，
+            // 避免在打卡收尾线程（可能被调用方当作 UI 线程）里做多次 prefs 读取。
+            if (!isEnabled(app)) return@Thread
+            val endpoint = url(app)
+            if (endpoint.isBlank()) return@Thread
+            if (succeeded && !notifySuccess(app)) return@Thread
+            if (!succeeded && !notifyFailure(app)) return@Thread
+            if (onlyManual(app) && !source.contains("手动") && !source.contains("测试")) return@Thread
+
             val scheduler = AttendanceScheduler(app)
             val content = renderTemplate(
                 template = template(app),
@@ -138,13 +141,14 @@ internal object PushSettings {
             )
             val result = WebhookNotifier.send(
                 app, endpoint, title(app), content,
-                atMobiles = atMobile(app).split(',', ' ', ';').filter { it.isNotBlank() },
+                atMobiles = atMobile(app).split(',', ' ', ';', '，').map { it.trim() }.filter { it.isNotBlank() },
                 atAll = atAll(app)
             )
+            // 后台线程无需同步落盘，apply 即可，避免阻塞。
             prefs(app).edit()
                 .putString(KEY_LAST_RESULT, "${if (result.ok) "成功" else "失败"} · ${result.detail}".take(200))
                 .putLong(KEY_LAST_AT, System.currentTimeMillis())
-                .commit()
+                .apply()
             if (result.ok) {
                 // 推送成功也留一条执行日志，方便在界面上看到「已发出」。
                 ExecutionLogStore.append(
@@ -175,7 +179,7 @@ internal object PushSettings {
         )
         val result = WebhookNotifier.send(
             context, endpoint, title(context), content,
-            atMobiles = atMobile(context).split(',', ' ', ';').filter { it.isNotBlank() },
+            atMobiles = atMobile(context).split(',', ' ', ';', '，').map { it.trim() }.filter { it.isNotBlank() },
             atAll = atAll(context)
         )
         prefs(context).edit()
