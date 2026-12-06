@@ -6,8 +6,6 @@ import android.content.Intent
 import android.os.PowerManager
 import android.util.Log
 import com.hello.kitty.root.RootPunchRunner
-import java.util.Calendar
-import java.util.TimeZone
 
 /**
  * Scheduled entry point.

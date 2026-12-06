@@ -1,40 +1,21 @@
 package com.hello.kitty.ui
 
-import android.content.Intent
-import android.graphics.Bitmap
 import android.os.Bundle
-import android.util.Log
 import android.view.MenuItem
 import android.view.WindowManager
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import com.afollestad.materialdialogs.MaterialDialog
-import com.blankj.utilcode.util.CacheDiskUtils
-import com.blankj.utilcode.util.ImageUtils
-import com.blankj.utilcode.util.IntentUtils
-import com.blankj.utilcode.util.LogUtils
-import com.blankj.utilcode.util.ScreenUtils
-import com.blankj.utilcode.util.TimeUtils
 import com.gyf.immersionbar.ImmersionBar
 import com.hello.kitty.AndroidxBaseActivity
 import com.hello.kitty.R
-import com.hello.kitty.actions.DingSignAction
 import com.hello.kitty.adapter.FragAdapter
 import com.hello.kitty.databinding.ActivityMainBinding
 import com.hello.kitty.ui.fragment.AutoDingDingFragment
 import com.hello.kitty.ui.fragment.SettingsFragment
 import com.hello.kitty.utils.Constant
-import com.hello.kitty.utils.StatusBarColorUtil
 import com.hello.kitty.utils.Utils
-import com.hello.kitty.utils.launchWithExpHandler
-import com.hello.kitty.utils.toast
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.io.File
 
 class MainActivity : AndroidxBaseActivity<ActivityMainBinding?>() {
     private var menuItem: MenuItem? = null

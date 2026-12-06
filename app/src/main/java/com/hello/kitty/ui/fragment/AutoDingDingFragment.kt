@@ -18,7 +18,6 @@ import com.hello.kitty.schedule.AttendanceScheduler
 import com.hello.kitty.ui.ScheduleActivity
 import com.hello.kitty.ui.WelcomeActivity
 import com.hello.kitty.schedule.ScheduleViews
-import com.hello.kitty.utils.Utils
 
 class AutoDingDingFragment : Fragment(R.layout.fragment_day) {
     private val handler = Handler(Looper.getMainLooper())

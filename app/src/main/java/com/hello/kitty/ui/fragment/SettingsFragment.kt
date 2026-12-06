@@ -1,19 +1,15 @@
 package com.hello.kitty.ui.fragment
 
 import android.content.*
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.view.View
-import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.NotificationManagerCompat
-import com.blankj.utilcode.util.CacheDiskUtils
 import com.blankj.utilcode.util.IntentUtils
 import com.blankj.utilcode.util.ToastUtils
 import com.hello.kitty.AndroidxBaseFragment
-import com.hello.kitty.BaseApplication.Companion.daoSession
 import com.hello.kitty.BuildConfig
 import com.hello.kitty.R
 import com.hello.kitty.actions.DingSignAction
@@ -44,15 +40,7 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
     private var dryRunning = false
 
     override fun initData() {
-        val historyBeanDao = daoSession!!.historyRecordBeanDao
-        val emailAddress = Utils.readEmailAddress()
-        if (emailAddress != "") {
-            viewBinding!!.emailTextView.text = emailAddress
-        }
-        viewBinding!!.recordSize.text = historyBeanDao.loadAll().size.toString()
         viewBinding!!.appVersion.text = BuildConfig.VERSION_NAME
-        val savedRegId = CacheDiskUtils.getInstance().getString("regId")
-        if (savedRegId != null) viewBinding!!.pushTextView.text = savedRegId
     }
 
     override fun initEvent() {
@@ -136,7 +124,8 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
                 Thread {
                     val rootOk = RootShell.isRootAvailable()
                     val exactOk = AttendanceScheduler(act.applicationContext).hasExactPermission()
-                    val notifListenOk = isNotificationEnable
+                    // 通知监听已移除，打卡结果通过执行日志与通知栏确认。
+                    val notifListenOk = true
                     val notifPostOk = NotificationManagerCompat.from(act).areNotificationsEnabled()
                     val report = buildString {
                         val uidResult = RootShell.exec("id -u", 3_000L)
@@ -414,7 +403,7 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
     private fun showNotifyStatusDialog() {
         val ctx = context ?: return
         val postOk = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
-        val listenOk = isNotificationEnable
+        val listenOk = true
         val message = buildString {
             append("异常提醒通知：").append(if (postOk) "已允许" else "未允许")
             append("（打卡失败 / 异常时发送提醒）\n\n")
