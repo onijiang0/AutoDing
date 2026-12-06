@@ -14,10 +14,13 @@ import com.hello.kitty.BuildConfig
 import com.hello.kitty.R
 import com.hello.kitty.actions.DingSignAction
 import com.hello.kitty.databinding.FragmentSettingsBinding
+import com.hello.kitty.notify.PushSettings
+import com.hello.kitty.notify.WebhookNotifier
 import com.hello.kitty.root.RootShell
 import com.hello.kitty.schedule.AttendanceScheduler
 import com.hello.kitty.schedule.ExecutionLogStore
 import com.hello.kitty.schedule.WeeklySchedule
+import com.hello.kitty.ui.PushSettingsActivity
 import com.hello.kitty.utils.Constant
 import com.hello.kitty.utils.Utils
 import com.hello.kitty.utils.launchWithExpHandler
@@ -41,6 +44,7 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
 
     override fun initData() {
         viewBinding!!.appVersion.text = BuildConfig.VERSION_NAME
+        refreshPushSummary()
     }
 
     override fun initEvent() {
@@ -48,6 +52,7 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
         viewBinding!!.execLogLayout.setOnClickListener(this)
         viewBinding!!.introduceLayout.setOnClickListener(this)
         viewBinding!!.testLayout.setOnClickListener(this)
+        viewBinding!!.pushSettingsLayout.setOnClickListener(this)
         viewBinding!!.rlVersion.setOnClickListener(this)
         viewBinding!!.permissionLayout.setOnClickListener(this)
         viewBinding!!.statusRootLayout.setOnClickListener(this)
@@ -81,6 +86,9 @@ class SettingsFragment : AndroidxBaseFragment<FragmentSettingsBinding?>(), View.
                     }
                     .setPositiveButton("关闭", null)
                     .show()
+            }
+            R.id.pushSettingsLayout -> {
+                startActivity(Intent(context, PushSettingsActivity::class.java))
             }
             R.id.introduceLayout -> {
                 Utils.showAlertDialog(

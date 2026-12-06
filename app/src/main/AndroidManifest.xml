@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 打卡结果推送到群机器人 -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
@@ -59,6 +61,7 @@
         </receiver>
 
         <activity android:name=".ui.ScheduleActivity" android:exported="false" />
+        <activity android:name=".ui.PushSettingsActivity" android:exported="false" />
         <activity
             android:name=".ui.WelcomeActivity"
             android:exported="true">

@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import com.hello.kitty.schedule.AttendanceScheduler
+import com.hello.kitty.notify.PushSettings
 import com.hello.kitty.schedule.ExecutionLogStore
 import com.hello.kitty.schedule.RunStage
 import com.hello.kitty.schedule.RunStateStore
@@ -80,6 +81,12 @@ internal object RootPunchRunner {
                             app, sourceLabel, punch ?: "自动识别", succeeded, summary, logForCaller
                         )
                     }.onFailure { Log.e(TAG, "保存执行日志异常", it) }
+                    // 推送到群机器人。异步执行且自带异常保护，不影响打卡结论。
+                    runCatching {
+                        PushSettings.notifyResult(
+                            app, sourceLabel, punch ?: "自动识别", succeeded, summary
+                        )
+                    }.onFailure { Log.w(TAG, "推送打卡结果失败", it) }
                 } finally {
                     if (slotAt > 0L) {
                         val phase = RunStateStore.find(app, slotAt)?.phase
